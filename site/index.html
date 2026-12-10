@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sky desk</title>
+<meta name="claude:search" content="A one-page space desk built from NASA and JPL open data: asteroids passing Earth over the next two months, recorded fireballs on a world map, a spinnable globe of active wildfires, storms and sea ice, and an aurora forecast you can check against your latitude. A birthday mode looks up the closest asteroid pass, nearby fireballs and astronomy picture for any date. Dark observatory styling, like a planetarium logbook.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday hobby desk, a little occasion: night sky, calm and exact
+   IDEA an observatory night logbook: each section is a page of the log with its instrument plot
+   PICTURE the asteroid lane: next 60 days left to right, distance from Earth up, the Moon's orbit as a line
+   COLOUR night ground, starlight ink, aurora green leads, meteor orange for fireballs, ice blue support
+   TYPE Archivo condensed 700 display + Inter text
+   LAYOUT header with section links; first screen = lane chart wide with key figures in a row above; then Earth globe | event list, aurora chart | latitude check, fireball map, birthday lookup; phones stack */
+:root{color-scheme:dark;--bg:#0a0d17;--bg2:#111628;--ln:#232b45;--ink:#e9ecf5;--mut:#9aa3bd;--gr:#5fe0a8;--or:#ff8a4c;--ice:#8cc8ff;--red:#ff5d6c}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;font-stretch:80%;font-weight:750;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,4vw,44px)}
+h2{font-size:clamp(24px,3vw,34px);text-wrap:balance;max-width:28ch}
+h3{font-size:19px}
+a{color:var(--ice)}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px)}
+.band+.band{border-top:1px solid var(--ln)}
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--ln);padding:10px max(5vw,16px)}
+header .wrap{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+header b{font:750 20px Archivo,sans-serif;font-stretch:80%;margin-right:auto}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav a{flex:none;color:var(--ink);text-decoration:none;padding:9px 12px;border-radius:8px;font-size:15px}
+nav a:hover,nav a:focus-visible{background:var(--bg2);outline:none}
+.sub{color:var(--mut);margin:8px 0 0;max-width:68ch}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:1px;background:var(--ln);border:1px solid var(--ln);border-radius:12px;overflow:hidden;margin:22px 0 18px}
+.stat{background:var(--bg2);padding:14px 16px}
+.stat .v{font:750 clamp(26px,3vw,34px)/1.1 Archivo,sans-serif;font-stretch:80%;white-space:nowrap}
+.stat .l{color:var(--mut);font-size:14px}
+.fig{position:relative;min-height:340px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+#lane{height:min(56vh,460px)}
+svg text{font:13px Inter,sans-serif;fill:var(--mut);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+svg .hl{fill:var(--ink);font-weight:600}
+.two{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(18px,3vw,36px);margin-top:20px;align-items:start}
+.panel{background:var(--bg2);border:1px solid var(--ln);border-radius:12px;padding:16px}
+#globe{height:min(70vh,520px);cursor:grab;touch-action:none}
+.list{max-height:420px;overflow:auto;margin:10px -6px 0;padding:0 6px}
+.row{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:9px 6px;border-bottom:1px solid var(--ln);cursor:pointer;border-radius:6px;width:100%;background:none;border-left:0;border-right:0;border-top:0;color:inherit;font:inherit;text-align:left}
+.row:hover,.row:focus-visible{background:color-mix(in srgb,var(--ice) 10%,transparent);outline:none}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.when{color:var(--mut);font-size:14px;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--ln);background:none;color:var(--ink);border-radius:20px;padding:8px 14px;font:14px Inter,sans-serif;cursor:pointer;min-height:40px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.epic{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:center;margin-top:16px}
+.epic img{width:120px;height:120px;border-radius:50%;object-fit:cover;background:#000}
+label{display:block;font-size:14px;color:var(--mut);margin-bottom:6px}
+input{font:16px Inter,sans-serif;padding:10px 12px;border-radius:8px;border:1px solid var(--ln);background:var(--bg);color:var(--ink);min-height:44px;width:100%;max-width:11em}
+input:focus-visible,button:focus-visible{outline:2px solid var(--gr);outline-offset:2px}
+.btn{font:600 15px Inter,sans-serif;background:var(--gr);color:#05140d;border:0;border-radius:8px;padding:0 18px;min-height:44px;cursor:pointer}
+.big{font:750 clamp(40px,6vw,64px)/1 Archivo,sans-serif;font-stretch:80%}
+.need{margin-top:14px;padding:14px;border-radius:10px;background:color-mix(in srgb,var(--gr) 12%,transparent)}
+#kp{height:300px}
+#fmap{height:min(52vw,440px);min-height:220px}
+.bday{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:14px;margin-top:18px}
+.bday .panel h3{margin-bottom:8px}
+.muted{color:var(--mut);font-size:14px}
+.err{color:var(--red)}
+.form{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:16px}
+footer{color:var(--mut);font-size:14px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){header b{width:100%}#lane{height:380px}.epic{grid-template-columns:84px minmax(0,1fr)}.epic img{width:84px;height:84px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><b>Sky desk</b><nav aria-label="Sections"><a href="#now">Asteroids</a><a href="#earth">Earth</a><a href="#aurora">Aurora</a><a href="#fireballs">Fireballs</a><a href="#birthday">Any date</a></nav></div></header>
+
+<section class="band" id="now"><div class="wrap">
+  <h2 id="laneTitle">Asteroids passing Earth</h2>
+  <p class="sub" id="laneSub">Loading the next 60 days of close approaches from JPL…</p>
+  <div class="stats" id="stats"></div>
+  <div class="fig" id="lane" role="img" aria-label="Chart of asteroid close approaches by date and distance"><svg></svg></div>
+  <p class="muted">Each dot is one asteroid at its closest point to Earth, sized by estimated width. The green line is the Moon's distance. Sizes are estimated from brightness, so treat them as rough.</p>
+</div></section>
+
+<section class="band" id="earth"><div class="wrap">
+  <h2 id="earthTitle">What Earth is dealing with right now</h2>
+  <p class="sub">Active natural events NASA is tracking (EONET). Drag the globe to turn it, or pick an event to fly there.</p>
+  <div class="two">
+    <div class="fig" id="globe" role="img" aria-label="Globe of active natural events"><svg></svg></div>
+    <div>
+      <div class="chips" id="cats"></div>
+      <div class="list" id="evList"></div>
+      <div class="epic" id="epic"></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="aurora"><div class="wrap">
+  <h2 id="auTitle">Aurora outlook</h2>
+  <p class="sub">The Kp index runs 0 to 9 and measures how stirred up Earth's magnetic field is. The higher it gets, the farther from the poles you can see aurora. Bars are 3-hour periods: solid bars are measured, faint bars are NOAA's forecast.</p>
+  <div class="two">
+    <div class="fig" id="kp" role="img" aria-label="Kp index chart, observed and forecast"><svg></svg></div>
+    <div class="panel">
+      <div class="form" style="margin-top:0"><div><label for="lat">Latitude (south is minus)</label><input id="lat" type="number" inputmode="decimal" step="0.1" min="-90" max="90" value="42.4"></div>
+      <div><label for="lon">Longitude (west is minus)</label><input id="lon" type="number" inputmode="decimal" step="0.1" min="-180" max="180" value="-71.1"></div></div>
+      <p class="muted" style="margin:6px 0 0">Starts at Boston as a sample. Your entry is remembered in this browser. Aurora follows Earth's magnetic pole, which sits over northern Canada, so longitude matters too.</p>
+      <div class="need" id="need"></div>
+      <div id="storms" style="margin-top:14px"></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="fireballs"><div class="wrap">
+  <h2 id="fbTitle">Fireballs: big meteors caught by sensors</h2>
+  <p class="sub">US government sensors detect bright meteors that explode in the atmosphere. Circle size shows impact energy. Orange circles are from the last two years, grey ones are older.</p>
+  <div class="fig" id="fmap" role="img" aria-label="World map of recorded fireballs"><svg></svg></div>
+  <div class="list" id="fbList" style="max-height:300px"></div>
+</div></section>
+
+<section class="band" id="birthday"><div class="wrap">
+  <h2>Look up any date</h2>
+  <p class="sub">A birthday, an anniversary or any date from 1950 to 2100. See which asteroid came closest that week, any fireballs that month, and the space photos NASA published that day.</p>
+  <form class="form" id="bform">
+    <div><label for="bdate">Date</label><input id="bdate" type="date" min="1950-01-01" max="2099-12-31" value="1994-07-16"></div>
+    <button class="btn" type="submit">Look it up</button>
+    <button class="chip" type="button" id="copy">Copy summary</button>
+  </form>
+  <p class="muted" id="bnote">Starts on 16 July 1994, a sample date: the day comet Shoemaker-Levy 9 began hitting Jupiter.</p>
+  <div class="bday" id="bout"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <footer id="foot">Data: JPL Small-Body Database close-approach and fireball APIs, NASA EONET, NASA EPIC, NASA DONKI, NOAA SWPC.</footer>
+</div></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const LD = 0.0025696; // lunar distance in AU
+const MON = {Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11};
+const cadDate = s => new Date(Date.UTC(+s.slice(0,4), MON[s.slice(5,8)], +s.slice(9,11), +s.slice(12,14)||0, +s.slice(15,17)||0));
+const fmtD = d => d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+const fmtDs = d => d.toLocaleDateString(undefined,{day:'numeric',month:'short',timeZone:'UTC'});
+const sizeM = (h, d) => d ? d*1000 : h ? 3.552e6 * 10 ** (-h/5) : null; // albedo 0.14 assumption
+const fmtSize = m => m == null ? 'size unknown' : m >= 1000 ? `~${(m/1000).toFixed(1)} km wide` : `~${m < 20 ? Math.round(m) : Math.round(m/5)*5} m wide`;
+const fmtLD = au => { const x = au/LD; return x < 1 ? `${x.toFixed(2)}× Moon distance` : `${x.toFixed(1)}× Moon distance`; };
+const km = au => Math.round(au*149597870.7).toLocaleString() + ' km';
+const today = new Date(); const todayUTC = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+let N = null, CAD = null, FB = null, LAND = null;
+
+function svgOf(id){ return document.querySelector(id + '>svg'); }
+function watch(id, fn){ const el = document.querySelector(id); const ro = new ResizeObserver(() => fn(el)); ro.observe(el); return ro; }
+
+/* ---------- Asteroid lane ---------- */
+function drawLane(el){
+  if(!N) return; const s = svgOf('#lane'); const W = el.clientWidth, H = el.clientHeight;
+  const m = {l: W<520?34:46, r: 16, t: 18, b: 34};
+  const t0 = todayUTC - 7*864e5, t1 = todayUTC + 60*864e5;
+  const pts = N.upcoming.map(r => ({n:r[0], t:cadDate(r[1]), au:r[2], v:r[3], sz:sizeM(r[4], r[5])}));
+  const maxLD = 20;
+  const x = t => m.l + (t - t0)/(t1 - t0)*(W - m.l - m.r);
+  const y = ld => m.t + (Math.min(ld, maxLD)/maxLD)*(H - m.t - m.b);
+  const rr = sz => sz ? Math.max(3, Math.min(16, 2.2*Math.log10(sz)**1.6)) : 3;
+  let g = '';
+  for(let ld=0; ld<=maxLD; ld+=5){ g += `<line x1="${m.l}" x2="${W-m.r}" y1="${y(ld)}" y2="${y(ld)}" stroke="var(--ln)"/><text x="${m.l-6}" y="${y(ld)+4}" text-anchor="end">${ld}</text>`; }
+  g += `<text x="${m.l}" y="${H-4}" class="hl">↑ Earth</text>`;
+  const step = W < 520 ? 14 : 7;
+  for(let d=0; d<=67; d+=step){ const t = t0 + d*864e5; g += `<text x="${x(t)}" y="${H-12}" text-anchor="middle">${esc(fmtDs(new Date(t)))}</text>`; }
+  g += `<line x1="${x(todayUTC)}" x2="${x(todayUTC)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--mut)" stroke-dasharray="3 4"/><text x="${x(todayUTC)+5}" y="${m.t+10}">today</text>`;
+  g += `<line x1="${m.l}" x2="${W-m.r}" y1="${y(1)}" y2="${y(1)}" stroke="var(--gr)" stroke-width="2"/><text x="${W-m.r-4}" y="${y(1)-6}" text-anchor="end" style="fill:var(--gr)">Moon's orbit</text>`;
+  g += `<text x="${W-m.r-4}" y="${H-m.b-6}" text-anchor="end">distance in Moon-distances ↓</text>`;
+  const best = pts.filter(p => p.t >= todayUTC).sort((a,b) => a.au-b.au)[0];
+  for(const p of pts){ const past = p.t < todayUTC;
+    g += `<circle cx="${x(p.t)}" cy="${y(p.au/LD)}" r="${rr(p.sz)}" fill="${p===best?'var(--or)':'var(--ice)'}" fill-opacity="${past?.3:.75}" stroke="var(--bg)"><title>${esc(p.n)}: ${esc(fmtD(p.t))}, ${esc(fmtLD(p.au))}, ${esc(fmtSize(p.sz))}, ${p.v} km/s</title></circle>`; }
+  if(best){ const bx = x(best.t), by = y(best.au/LD), right = bx > W*0.6;
+    g += `<text x="${bx + (right?-12:12)}" y="${by+24}" text-anchor="${right?'end':'start'}" class="hl">${esc(best.n)}, ${esc(fmtDs(best.t))}</text>`; }
+  s.innerHTML = g;
+}
+
+function renderStats(){
+  const up = N.upcoming.map(r => ({n:r[0], t:cadDate(r[1]), au:r[2], v:r[3], sz:sizeM(r[4], r[5])})).filter(p => p.t >= todayUTC);
+  const wk = up.filter(p => p.t < todayUTC + 7*864e5);
+  const inside = up.filter(p => p.au < LD);
+  const best = [...up].sort((a,b) => a.au-b.au)[0];
+  const big = [...up].filter(p => p.sz).sort((a,b) => b.sz-a.sz)[0];
+  const kpNow = N.kp.filter(k => k[2] !== 'predicted').slice(-1)[0];
+  const kpMax = Math.max(...N.kp.filter(k => k[2] === 'predicted').map(k => k[1]));
+  $('#laneTitle').textContent = best ? `${up.length} asteroids pass within 20 Moon-distances in the next 60 days. The closest is ${best.n}, on ${fmtDs(best.t)}.` : 'Asteroids passing Earth';
+  $('#laneSub').textContent = `Close approaches within 0.05 AU (about 7.5 million km) from JPL. ${inside.length} of them come closer than the Moon.`;
+  const st = [
+    [wk.length, 'pass in the next 7 days'],
+    [best ? (best.au/LD).toFixed(2)+'×' : '–', best ? `Moon distance: ${best.n}, ${km(best.au)}` : 'closest pass'],
+    [big ? fmtSize(big.sz).replace(' wide','').replace('~','') : '–', big ? `largest: ${big.n}, ${fmtDs(big.t)}` : 'largest'],
+    [kpNow ? kpNow[1].toFixed(1) : '–', `Kp now; forecast peak ${isFinite(kpMax)?kpMax.toFixed(1):'–'}`],
+  ];
+  $('#stats').innerHTML = st.map(s => `<div class="stat"><div class="v">${esc(s[0])}</div><div class="l">${esc(s[1])}</div></div>`).join('');
+}
+
+/* ---------- Earth globe ---------- */
+const CATC = {wildfires:'--or', severeStorms:'--ice', seaLakeIce:'--gr', volcanoes:'--red', floods:'--ice', dustHaze:'--mut', earthquakes:'--red', landslides:'--mut', snow:'--gr', drought:'--or', tempExtremes:'--red', waterColor:'--gr', manmade:'--mut'};
+let rot = [-30, -20], catOn = null, autoSpin = !matchMedia('(prefers-reduced-motion: reduce)').matches, spinTimer = null;
+function drawGlobe(el){
+  if(!N || !LAND) return; const s = svgOf('#globe'); const W = el.clientWidth, H = el.clientHeight;
+  const R = Math.min(W, H)/2 - 8;
+  const pr = d3.geoOrthographic().translate([W/2, H/2]).scale(R).rotate(rot).clipAngle(90);
+  const path = d3.geoPath(pr);
+  const ev = N.events.filter(e => !catOn || e.c === catOn);
+  let g = `<circle cx="${W/2}" cy="${H/2}" r="${R}" fill="var(--bg2)" stroke="var(--ln)"/>`;
+  g += `<path d="${path(d3.geoGraticule10())}" fill="none" stroke="var(--ln)" stroke-width=".6"/>`;
+  g += `<path d="${path(LAND)}" fill="color-mix(in srgb,var(--ice) 22%,var(--bg2))" stroke="color-mix(in srgb,var(--ice) 40%,transparent)" stroke-width=".6"/>`;
+  const centre = [-rot[0], -rot[1]];
+  for(const e of ev){ if(d3.geoDistance([e.lon, e.lat], centre) > Math.PI/2) continue; const [px, py] = pr([e.lon, e.lat]);
+    g += `<circle cx="${px}" cy="${py}" r="4.5" fill="var(${CATC[e.c]||'--mut'})" stroke="var(--bg)" stroke-width="1.2"><title>${esc(e.t)}</title></circle>`; }
+  s.innerHTML = g;
+}
+function renderEarth(){
+  const counts = d3.rollups(N.events, v => v.length, e => e.cn).sort((a,b) => b[1]-a[1]);
+  const top = counts[0];
+  $('#earthTitle').textContent = top ? `NASA is tracking ${N.events.length} active natural events. ${top[1]} of them are ${top[0].toLowerCase()}.` : 'What Earth is dealing with right now';
+  const ids = d3.rollups(N.events, v => v[0].c, e => e.cn);
+  $('#cats').innerHTML = `<button class="chip" aria-pressed="true" data-c="">All ${N.events.length}</button>` + counts.map(([n, c]) => `<button class="chip" aria-pressed="false" data-c="${esc(ids.find(i => i[0]===n)[1])}"><span class="dot" style="background:var(${CATC[ids.find(i => i[0]===n)[1]]||'--mut'})"></span> ${esc(n)} ${c}</button>`).join('');
+  renderEvList();
+  const ep = N.epic;
+  $('#epic').innerHTML = ep ? `<img src="img/earth.jpg" alt="Whole Earth photographed by NASA's EPIC camera"><div><h3>Earth, from 1.4 million km</h3><p class="muted" style="margin:4px 0 0">Taken by NASA's EPIC camera on the DSCOVR spacecraft, ${esc(ep.date.slice(0,10))} at ${esc(ep.date.slice(11,16))} UTC. Centred near ${esc(Math.abs(ep.lat).toFixed(0))}°${ep.lat<0?'S':'N'}, ${esc(Math.abs(ep.lon).toFixed(0))}°${ep.lon<0?'W':'E'}, about ${esc(ep.km.toLocaleString())} km away.</p></div>` : '';
+}
+function renderEvList(){
+  const ev = N.events.filter(e => !catOn || e.c === catOn).sort((a,b) => b.d.localeCompare(a.d));
+  $('#evList').innerHTML = ev.map((e, i) => `<button class="row" data-i="${N.events.indexOf(e)}"><span class="dot" style="background:var(${CATC[e.c]||'--mut'})"></span><span>${esc(e.t)}</span><span class="when">${esc(fmtDs(new Date(e.d)))}</span></button>`).join('') || '<p class="muted">No events in this category.</p>';
+}
+function flyTo(e){
+  autoSpin = false; const from = rot.slice(), to = [-e.lon, -e.lat];
+  const it = d3.interpolate(from, to); const t0 = performance.now();
+  const tick = now => { const k = Math.min(1, (now - t0)/700); rot = it(d3.easeCubicInOut(k)); drawGlobe($('#globe')); if(k < 1) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
+function bindGlobe(){
+  const el = $('#globe'); let start = null;
+  el.addEventListener('pointerdown', ev => { autoSpin = false; start = [ev.clientX, ev.clientY, rot[0], rot[1]]; el.setPointerCapture(ev.pointerId); el.style.cursor = 'grabbing'; });
+  el.addEventListener('pointermove', ev => { if(!start) return; const k = 0.35; rot = [start[2] + (ev.clientX-start[0])*k, Math.max(-80, Math.min(80, start[3] - (ev.clientY-start[1])*k))]; drawGlobe(el); });
+  const end = () => { start = null; el.style.cursor = 'grab'; };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  $('#cats').addEventListener('click', ev => { const b = ev.target.closest('.chip'); if(!b) return; catOn = b.dataset.c || null; for(const c of $('#cats').children) c.setAttribute('aria-pressed', c === b); renderEvList(); drawGlobe(el); });
+  $('#evList').addEventListener('click', ev => { const b = ev.target.closest('.row'); if(b) flyTo(N.events[+b.dataset.i]); });
+  const spin = () => { if(autoSpin && !document.hidden){ rot = [rot[0] + 0.25, rot[1]]; drawGlobe(el); } spinTimer = requestAnimationFrame(spin); };
+  spinTimer = requestAnimationFrame(spin);
+}
+
+/* ---------- Aurora ---------- */
+const KPLAT = [66.5,64.5,62.4,60.4,58.3,56.3,54.2,52.2,50.1,48.1]; // approx. geomagnetic latitude of the aurora's equatorward edge, overhead view
+const PLAT = 80.8*Math.PI/180, PLON = -72.6*Math.PI/180; // dipole pole, approx. 2025
+function magLat(lat, lon){ const a = lat*Math.PI/180, b = lon*Math.PI/180; return Math.asin(Math.sin(a)*Math.sin(PLAT) + Math.cos(a)*Math.cos(PLAT)*Math.cos(b-PLON))*180/Math.PI; }
+function here(){ const la = parseFloat($('#lat').value), lo = parseFloat($('#lon').value); return isFinite(la) ? magLat(la, isFinite(lo) ? lo : 0) : NaN; }
+function kpNeeded(ml){ const a = Math.abs(ml); for(let k=0;k<=9;k++) if(a >= KPLAT[k] - 0.0) return k; return null; }
+function drawKp(el){
+  if(!N) return; const s = svgOf('#kp'); const W = el.clientWidth, H = el.clientHeight;
+  const m = {l:28, r:8, t:14, b:30}; const n = N.kp.length; const bw = (W - m.l - m.r)/n;
+  const y = v => m.t + (1 - v/9)*(H - m.t - m.b);
+  const ml = here(); const need = isFinite(ml) ? kpNeeded(ml) : null;
+  let g = '';
+  for(const v of [0,3,5,7,9]) g += `<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--ln)"/><text x="${m.l-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
+  N.kp.forEach((k, i) => { const pred = k[2] === 'predicted'; const c = k[1] >= 5 ? '--red' : k[1] >= 4 ? '--or' : '--gr';
+    g += `<rect x="${m.l + i*bw + .5}" y="${y(k[1])}" width="${Math.max(1, bw-1)}" height="${y(0)-y(k[1])}" fill="var(${c})" fill-opacity="${pred?.4:.9}"><title>${esc(k[0].replace('T',' '))} UTC: Kp ${k[1]} (${esc(k[2])})</title></rect>`; });
+  const days = [...new Set(N.kp.map(k => k[0].slice(0,10)))];
+  days.forEach((d, j) => { if(W < 520 && j % 2) return; const i = N.kp.findIndex(k => k[0].startsWith(d)); g += `<text x="${m.l + i*bw + 2}" y="${H-10}">${esc(fmtDs(new Date(d)))}</text>`; });
+  if(need != null && need <= 9){ g += `<line x1="${m.l}" x2="${W-m.r}" y1="${y(need)}" y2="${y(need)}" stroke="var(--ink)" stroke-dasharray="5 4"/><text x="${W-m.r-4}" y="${y(need)-6}" text-anchor="end" class="hl">you need Kp ${need}</text>`; }
+  s.innerHTML = g;
+}
+function renderAurora(){
+  const lat = parseFloat($('#lat').value); const ml = here(); const need = isFinite(ml) ? kpNeeded(ml) : null; const mtxt = isFinite(ml) ? ` (magnetic latitude ${Math.abs(ml).toFixed(0)}°)` : '';
+  const pred = N.kp.filter(k => k[2] === 'predicted'); const peak = pred.reduce((a, k) => k[1] > a[1] ? k : a, pred[0] || ['', 0]);
+  let msg;
+  if(!isFinite(lat)) msg = 'Enter a latitude to see what Kp you need.';
+  else if(need === 0) msg = `At ${esc(Math.abs(lat))}°${mtxt} you are under the auroral oval: any clear, dark night can show aurora.`;
+  else if(need == null) msg = `At ${esc(Math.abs(lat))}°${mtxt} aurora is very rare. Even a Kp 9 storm usually stays on the horizon.`;
+  else { const ok = peak[1] >= need;
+    msg = `<div class="big">Kp ${need}</div>is roughly what it takes to see aurora overhead here${esc(mtxt)}. On the horizon it can show at about one Kp lower. ` +
+      (ok ? `<strong>The forecast reaches Kp ${esc(peak[1])} around ${esc(peak[0].replace('T',' '))} UTC, so it's worth checking the sky.</strong>` : `The forecast peaks at Kp ${esc(peak[1]?.toFixed?.(1) ?? '–')}, so it's unlikely in the next 3 days.`); }
+  $('#need').innerHTML = msg;
+  $('#auTitle').textContent = peak && peak[1] >= 5 ? `A geomagnetic storm is forecast: Kp up to ${peak[1]}.` : `Quiet skies: Kp forecast peaks at ${peak ? peak[1].toFixed(1) : '–'} over the next 3 days.`;
+  const gs = N.gst || [];
+  $('#storms').innerHTML = `<h3>Storms in the last 60 days</h3>` + (gs.length ? gs.map(g => `<p style="margin:6px 0"><a href="${esc(g.u)}">${esc(fmtD(new Date(g.t+'Z')))}</a>: peak Kp ${esc(g.kp)}${g.kp>=7?' (strong)':g.kp>=6?' (moderate)':''}</p>`).join('') : '<p class="muted">None logged by NASA DONKI.</p>');
+  drawKp($('#kp'));
+}
+
+/* ---------- Fireballs ---------- */
+function drawFb(el){
+  if(!FB || !LAND) return; const s = svgOf('#fmap'); const W = el.clientWidth, H = el.clientHeight;
+  const pr = d3.geoEquirectangular().fitExtent([[4,4],[W-4,H-4]], {type:'Sphere'}); const path = d3.geoPath(pr);
+  const cut = todayUTC - 730*864e5;
+  let g = `<path d="${path({type:'Sphere'})}" fill="var(--bg2)" stroke="var(--ln)"/><path d="${path(LAND)}" fill="color-mix(in srgb,var(--mut) 22%,var(--bg2))"/>`;
+  const rr = e => Math.max(2, Math.min(26, 3*Math.sqrt(e)*(W/900)));
+  const pts = FB.filter(f => f[1] != null).sort((a,b) => b[3]-a[3]);
+  for(const f of pts){ const [x, y] = pr([f[2], f[1]]); const rec = Date.parse(f[0].replace(' ','T')+'Z') >= cut;
+    g += `<circle cx="${x}" cy="${y}" r="${rr(f[3])}" fill="var(${rec?'--or':'--mut'})" fill-opacity="${rec?.75:.3}" stroke="var(--bg)" stroke-width=".6"><title>${esc(f[0])} UTC, ${f[3]} kt impact energy</title></circle>`; }
+  s.innerHTML = g;
+}
+function renderFb(){
+  const sorted = [...FB].sort((a,b) => b[0].localeCompare(a[0]));
+  const yr = sorted.filter(f => Date.parse(f[0].replace(' ','T')+'Z') >= todayUTC - 365*864e5);
+  const big = [...FB].sort((a,b) => b[3]-a[3])[0];
+  $('#fbTitle').textContent = `${FB.length.toLocaleString()} fireballs recorded since ${FB.reduce((a,f) => f[0] < a ? f[0] : a, '9').slice(0,4)}, ${yr.length} in the past year.`;
+  const where = f => f[1] == null ? 'location not released' : `${Math.abs(f[1]).toFixed(1)}°${f[1]<0?'S':'N'}, ${Math.abs(f[2]).toFixed(1)}°${f[2]<0?'W':'E'}`;
+  $('#fbList').innerHTML = `<p class="muted" style="margin:10px 6px">The biggest on record here: ${esc(big[0].slice(0,10))}, ${esc(big[3])} kilotons (${esc(where(big))})${big[0].startsWith('2013-02-15')?', the Chelyabinsk meteor over Russia':''}. Most recent:</p>` +
+    sorted.slice(0, 12).map(f => `<div class="row" style="cursor:default"><span class="dot" style="background:var(--or)"></span><span>${esc(where(f))}${f[4]!=null?`, burst at ${esc(f[4])} km up`:''}${f[5]!=null?`, ${esc(f[5])} km/s`:''}</span><span class="when">${esc(f[0].slice(0,10))} · ${esc(f[3])} kt</span></div>`).join('');
+}
+
+/* ---------- Any date ---------- */
+let lastSummary = '';
+function lookup(){
+  const v = $('#bdate').value; const out = $('#bout');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(v)){ out.innerHTML = '<p class="err">Pick a date.</p>'; return; }
+  const [Y, M, D] = v.split('-').map(Number); const t = Date.UTC(Y, M-1, D); const dt = new Date(t);
+  if(!CAD){ out.innerHTML = '<p class="muted">Still loading the asteroid catalogue…</p>'; return; }
+  const wk = CAD.filter(r => Math.abs(cadDate(r[1]) - t) <= 3.5*864e5).sort((a,b) => a[2]-b[2]);
+  const best = wk[0];
+  const fbs = FB.filter(f => Math.abs(Date.parse(f[0].slice(0,10)) - t) <= 15*864e5).sort((a,b) => b[3]-a[3]);
+  const md = v.slice(5);
+  const future = CAD.filter(r => { const d = cadDate(r[1]); return d > todayUTC && d.getUTCMonth() === M-1 && d.getUTCDate() === D; }).sort((a,b) => a[2]-b[2]);
+  const yy = String(Y).slice(2), mm = v.slice(5,7), dd = v.slice(8,10);
+  const apodOk = t >= Date.UTC(1995,5,16) && t <= todayUTC, epicOk = t >= Date.UTC(2015,5,13) && t <= todayUTC;
+  const cards = [];
+  cards.push(`<div class="panel"><h3>Closest asteroid that week</h3>${best ? `<p style="margin:0"><strong>${esc(best[0])}</strong> passed at ${esc(fmtLD(best[2]))} (${esc(km(best[2]))}) on ${esc(fmtD(cadDate(best[1])))}, moving ${esc(best[3])} km/s. ${esc(fmtSize(sizeM(best[4], best[5])))}.</p><p class="muted">${wk.length} known asteroid${wk.length===1?'':'s'} passed within 20 Moon-distances that week.${Y < 1998 ? ' Most were only found years later.' : ''}</p>` : `<p class="muted">No known asteroid came within 20 Moon-distances that week. Before the late 1990s, most passes went unseen.</p>`}</div>`);
+  cards.push(`<div class="panel"><h3>Fireballs within 15 days</h3>${fbs.length ? fbs.slice(0,3).map(f => `<p style="margin:0 0 6px">${esc(f[0].slice(0,10))}: ${esc(f[3])} kt${f[1]!=null?` at ${esc(Math.abs(f[1]).toFixed(0))}°${f[1]<0?'S':'N'}, ${esc(Math.abs(f[2]).toFixed(0))}°${f[2]<0?'W':'E'}`:''}</p>`).join('') : `<p class="muted">${Y < 1988 ? 'The public fireball record starts in 1988.' : 'None recorded in that window.'}</p>`}</div>`);
+  cards.push(`<div class="panel"><h3>Next close pass on ${esc(dt.toLocaleDateString(undefined,{day:'numeric',month:'long',timeZone:'UTC'}))}</h3>${future.length ? `<p style="margin:0">The closest known pass on this day of the year until 2100: <strong>${esc(future[0][0])}</strong> in ${esc(future[0][1].slice(0,4))}, at ${esc(fmtLD(future[0][2]))}.</p><p class="muted">${future.length} predicted passes on this date between now and 2100.</p>` : '<p class="muted">No known asteroid is predicted to pass within 20 Moon-distances on this day before 2100.</p>'}</div>`);
+  cards.push(`<div class="panel"><h3>NASA pictures from that day</h3>${apodOk ? `<p style="margin:0 0 6px"><a href="https://apod.nasa.gov/apod/ap${yy}${mm}${dd}.html">Astronomy Picture of the Day</a></p>` : `<p class="muted" style="margin:0 0 6px">The Astronomy Picture of the Day starts on 16 June 1995.</p>`}${epicOk ? `<p style="margin:0 0 6px"><a href="https://epic.gsfc.nasa.gov/?date=${esc(v)}">Whole-Earth photos (EPIC)</a></p>` : ''}<p style="margin:0"><a href="https://images.nasa.gov/search?q=*&year_start=${Y}&year_end=${Y}">NASA image library, ${Y}</a></p><p class="muted">These open on NASA's own sites.</p></div>`);
+  out.innerHTML = cards.join('');
+  lastSummary = `Sky on ${fmtD(dt)}: ` + (best ? `closest asteroid that week was ${best[0]} at ${fmtLD(best[2])}. ` : 'no known close asteroid that week. ') + (fbs.length ? `${fbs.length} fireball(s) within 15 days, biggest ${fbs[0][3]} kt. ` : '') + (future.length ? `Next close pass on this date: ${future[0][0]} in ${future[0][1].slice(0,4)}.` : '');
+}
+
+/* ---------- Boot ---------- */
+async function getJSON(u){ const r = await fetch(u); if(!r.ok) throw new Error(u + ' ' + r.status); return r.json(); }
+async function getBig(u, onProg){ const r = await fetch(u); if(!r.ok) throw new Error(u + ' ' + r.status); const rd = r.body.getReader(); const parts = []; let n = 0;
+  for(;;){ const {done, value} = await rd.read(); if(done) break; parts.push(value); n += value.length; onProg(n); }
+  return JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer())); }
+
+for(const id of ['lat','lon']){
+  try{ const sv = localStorage.getItem('skydesk.'+id); if(sv !== null) $('#'+id).value = sv; }catch(e){}
+  $('#'+id).addEventListener('input', () => { try{ localStorage.setItem('skydesk.'+id, $('#'+id).value); }catch(e){} if(N) renderAurora(); });
+}
+$('#bform').addEventListener('submit', ev => { ev.preventDefault(); $('#bnote').textContent = ''; lookup(); });
+$('#copy').addEventListener('click', async () => { if(!lastSummary) lookup(); try{ await navigator.clipboard.writeText(lastSummary); $('#copy').textContent = 'Copied'; }catch(e){ $('#copy').textContent = 'Copy blocked'; } setTimeout(() => $('#copy').textContent = 'Copy summary', 1800); });
+
+(async () => {
+  try{
+    const [now, land, fb] = await Promise.all([getJSON('data/now.json'), getJSON('data/land.json'), getJSON('data/fireballs.json')]);
+    N = now; LAND = topojson.feature(land, land.objects.land); FB = fb;
+    const built = new Date(N.built);
+    $('#foot').textContent = `Data last refreshed ${built.toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})}. Sources: JPL close-approach and fireball APIs, NASA EONET, NASA EPIC, NASA DONKI, NOAA SWPC Kp forecast. Asteroid sizes are estimated from brightness (assumed albedo 0.14).`;
+    renderStats(); renderEarth(); renderAurora(); renderFb(); bindGlobe();
+    watch('#lane', drawLane); watch('#globe', drawGlobe); watch('#kp', drawKp); watch('#fmap', drawFb);
+  }catch(e){ $('#laneSub').innerHTML = `<span class="err">Couldn't load the data (${esc(e.message)}).</span>`; return; }
+  $('#bout').innerHTML = '<p class="muted" id="cadp">Loading the 1950–2100 asteroid catalogue…</p>';
+  try{ CAD = await getBig('data/cad.json', n => { const p = $('#cadp'); if(p) p.textContent = `Loading the 1950–2100 asteroid catalogue… ${(n/1048576).toFixed(1)} MB of 2.2 MB`; }); lookup(); }
+  catch(e){ $('#bout').innerHTML = `<p class="err">Couldn't load the asteroid catalogue (${esc(e.message)}).</p>`; }
+})();
+}
+</script>
+</body>
+</html>
