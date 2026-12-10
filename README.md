@@ -27,6 +27,10 @@ python -m http.server 8765
 
 Then open http://localhost:8765.
 
+## Live site and daily refresh
+
+The page is published at https://josborne101-bit.github.io/sky-desk/. The workflow in `.github/workflows/refresh.yml` runs every day at 11:17 UTC. It refetches the data, commits any changes and redeploys the site. You can also run it by hand from the Actions tab. If you add a repository secret named `NASA_API_KEY`, the refresh uses that key instead of `DEMO_KEY`.
+
 ## Sources
 
 JPL SBDB close-approach and fireball APIs, NASA EONET v3, NASA EPIC, NASA DONKI (geomagnetic storms), NOAA SWPC planetary K-index forecast. The world map is from `world-atlas` (Natural Earth, 110m). Asteroid sizes are estimated from absolute magnitude, assuming albedo 0.14.

@@ -5,7 +5,7 @@ Each source is fetched on its own; a source that fails keeps its previous file.
 """
 import json, sys, os, datetime as dt, urllib.request, urllib.parse
 
-KEY = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("NASA_API_KEY", "DEMO_KEY")
+KEY = sys.argv[1] if len(sys.argv) > 1 else (os.environ.get("NASA_API_KEY") or "DEMO_KEY")
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "site")
 DATA, IMG = os.path.join(ROOT, "data"), os.path.join(ROOT, "img")
 os.makedirs(DATA, exist_ok=True); os.makedirs(IMG, exist_ok=True)
